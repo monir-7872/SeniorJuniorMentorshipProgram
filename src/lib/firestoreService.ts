@@ -68,10 +68,10 @@ export async function seedInitialFirestoreDataIfEmpty(): Promise<void> {
     console.log('Seeding initial MentorLink Firestore collections...');
     const batch = writeBatch(db);
 
-    // 1. Seed all 20 demo users
+    // 1. Seed all 20 demo users (defaulting to isOnline: false until signed in)
     for (const user of DEMO_USERS_LIST) {
       const userRef = doc(db, 'users', user.id);
-      batch.set(userRef, cleanFirestoreData(user), { merge: true });
+      batch.set(userRef, cleanFirestoreData({ ...user, isOnline: false }), { merge: true });
     }
 
     // 2. Seed initial requests

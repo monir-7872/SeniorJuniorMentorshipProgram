@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { User } from '@/types';
 import { useMentorship } from '@/context/MentorshipContext';
+import UserAvatar from '@/components/ui/UserAvatar';
 import { X, Send, Check } from 'lucide-react';
 
 interface RequestMentorshipModalProps {
@@ -68,10 +69,10 @@ export default function RequestMentorshipModal({ mentor, onClose }: RequestMento
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-3">
-            <img
+            <UserAvatar
               src={mentor.avatar}
-              alt={mentor.name}
-              className="w-11 h-11 rounded-xl object-cover object-top ring-2 ring-indigo-100 dark:ring-indigo-900/60"
+              name={mentor.name}
+              className="w-11 h-11 rounded-xl ring-2 ring-indigo-100 dark:ring-indigo-900/60"
             />
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">Request Mentorship</h3>

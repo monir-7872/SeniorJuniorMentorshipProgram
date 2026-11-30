@@ -37,13 +37,48 @@ interface WebRTCContextType {
 
 const WebRTCContext = createContext<WebRTCContextType | undefined>(undefined);
 
-const ICE_SERVERS: RTCConfiguration = {
-  iceServers: [
+function getIceServers(): RTCConfiguration {
+  const customTurnUrls = process.env.NEXT_PUBLIC_TURN_URLS;
+  const customTurnUsername = process.env.NEXT_PUBLIC_TURN_USERNAME;
+  const customTurnCredential = process.env.NEXT_PUBLIC_TURN_CREDENTIAL;
+
+  const servers: RTCIceServer[] = [
+    // Reliable multi-region public STUN servers
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
     { urls: 'stun:stun2.l.google.com:19302' },
-  ],
-};
+    { urls: 'stun:stun3.l.google.com:19302' },
+    { urls: 'stun:stun4.l.google.com:19302' },
+    { urls: 'stun:global.stun.twilio.com:3478' },
+  ];
+
+  if (customTurnUrls) {
+    const urls = customTurnUrls.split(',').map((u) => u.trim());
+    servers.push({
+      urls,
+      username: customTurnUsername || undefined,
+      credential: customTurnCredential || undefined,
+    });
+  } else {
+    // Sensible fallback TURN relay configuration for cross-network / symmetric NAT traversal
+    servers.push(
+      {
+        urls: [
+          'turn:openrelay.metered.ca:80',
+          'turn:openrelay.metered.ca:443',
+          'turn:openrelay.metered.ca:443?transport=tcp',
+        ],
+        username: 'openrelayproject',
+        credential: 'openrelayproject',
+      }
+    );
+  }
+
+  return {
+    iceServers: servers,
+    iceCandidatePoolSize: 10,
+  };
+}
 
 export function WebRTCProvider({ children }: { children: React.ReactNode }) {
   const { currentUser } = useAuth();
@@ -255,13 +290,13 @@ export function WebRTCProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Create RTCPeerConnection with peer track listener
+  // Create RTCPeerConnection with peer track listener & connection logging
   const createPeerConnection = (): RTCPeerConnection => {
-    const pc = new RTCPeerConnection(ICE_SERVERS);
+    const pc = new RTCPeerConnection(getIceServers());
     pcRef.current = pc;
 
     pc.ontrack = (event) => {
-      console.log('Received peer media track:', event.track.kind, event.streams);
+      console.log('[WebRTC] Received peer media track:', event.track.kind, event.streams);
       if (event.streams && event.streams[0]) {
         setRemoteStream(event.streams[0]);
       } else {
@@ -271,10 +306,31 @@ export function WebRTCProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
+    pc.oniceconnectionstatechange = () => {
+      console.log(`[WebRTC] ICE Connection State: ${pc.iceConnectionState}`);
+      if (pc.iceConnectionState === 'failed') {
+        console.warn('[WebRTC] ICE connection failed across networks. Attempting restart...');
+        try {
+          pc.restartIce();
+        } catch (e) {
+          console.warn('[WebRTC] restartIce error:', e);
+        }
+      }
+    };
+
+    pc.onconnectionstatechange = () => {
+      console.log(`[WebRTC] Peer Connection State: ${pc.connectionState}`);
+    };
+
+    pc.onicecandidateerror = (event: Event) => {
+      const iceError = event as RTCPeerConnectionIceErrorEvent;
+      console.warn(`[WebRTC] ICE Candidate Error ${iceError.errorCode}: ${iceError.errorText}`);
+    };
+
     return pc;
   };
 
-  // Initiate Call (Caller flow with Firestore WebRTC Signaling)
+  // Initiate Call (Caller flow with Firestore WebRTC Signaling & Candidate Queueing)
   const initiateCall = async (receiver: User, type: CallType) => {
     stopRingtone();
     const callId = `call_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
@@ -308,6 +364,10 @@ export function WebRTCProvider({ children }: { children: React.ReactNode }) {
         addDoc(offerCandidatesCol, event.candidate.toJSON()).catch(console.warn);
       }
     };
+
+    // Queue for candidates received prior to remoteDescription being ready
+    const pendingCandidates: RTCIceCandidateInit[] = [];
+    let isRemoteDescReady = false;
 
     try {
       const offer = await pc.createOffer();
@@ -345,6 +405,16 @@ export function WebRTCProvider({ children }: { children: React.ReactNode }) {
         if (data.status === 'connected' && data.answer && pc.signalingState === 'have-local-offer') {
           stopRingtone();
           await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+          isRemoteDescReady = true;
+
+          // Flush queued candidates
+          while (pendingCandidates.length > 0) {
+            const cand = pendingCandidates.shift();
+            if (cand) {
+              await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(console.warn);
+            }
+          }
+
           setActiveCall((prev) => (prev ? { ...prev, status: 'connected' } : null));
           startCallTimer();
           showToast('Call Connected! 📞', `${receiver.name} joined the call.`, 'success');
@@ -359,13 +429,17 @@ export function WebRTCProvider({ children }: { children: React.ReactNode }) {
         }
       });
 
-      // Listen for remote Answer ICE candidates
+      // Listen for remote Answer ICE candidates (queueing if remoteDescription not ready)
       const answerCandidatesCol = collection(db, 'calls', callId, 'answerCandidates');
       unsubCandidatesRef.current = onSnapshot(answerCandidatesCol, (snapshot) => {
         snapshot.docChanges().forEach((change) => {
           if (change.type === 'added') {
-            const candidateData = change.doc.data();
-            pc.addIceCandidate(new RTCIceCandidate(candidateData)).catch(console.warn);
+            const candidateData = change.doc.data() as RTCIceCandidateInit;
+            if (!isRemoteDescReady || !pc.remoteDescription) {
+              pendingCandidates.push(candidateData);
+            } else {
+              pc.addIceCandidate(new RTCIceCandidate(candidateData)).catch(console.warn);
+            }
           }
         });
       });
@@ -374,7 +448,7 @@ export function WebRTCProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Accept Call (Receiver flow with Firestore WebRTC Signaling)
+  // Accept Call (Receiver flow with Firestore WebRTC Signaling & Candidate Queueing)
   const acceptCall = async () => {
     if (!incomingCall) return;
     stopRingtone();
@@ -411,6 +485,9 @@ export function WebRTCProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
+    const pendingOfferCandidates: RTCIceCandidateInit[] = [];
+    let isRemoteOfferReady = false;
+
     try {
       const callDocRef = doc(db, 'calls', callId);
       const callSnap = await getDoc(callDocRef);
@@ -418,6 +495,8 @@ export function WebRTCProvider({ children }: { children: React.ReactNode }) {
 
       if (callData && callData.offer) {
         await pc.setRemoteDescription(new RTCSessionDescription(callData.offer));
+        isRemoteOfferReady = true;
+
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
 
@@ -429,6 +508,14 @@ export function WebRTCProvider({ children }: { children: React.ReactNode }) {
           },
           status: 'connected',
         });
+
+        // Flush any candidates received while creating answer
+        while (pendingOfferCandidates.length > 0) {
+          const cand = pendingOfferCandidates.shift();
+          if (cand) {
+            await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(console.warn);
+          }
+        }
       }
 
       // Listen for remote Offer ICE candidates
@@ -436,8 +523,12 @@ export function WebRTCProvider({ children }: { children: React.ReactNode }) {
       unsubCandidatesRef.current = onSnapshot(offerCandidatesCol, (snapshot) => {
         snapshot.docChanges().forEach((change) => {
           if (change.type === 'added') {
-            const candidateData = change.doc.data();
-            pc.addIceCandidate(new RTCIceCandidate(candidateData)).catch(console.warn);
+            const candidateData = change.doc.data() as RTCIceCandidateInit;
+            if (!isRemoteOfferReady || !pc.remoteDescription) {
+              pendingOfferCandidates.push(candidateData);
+            } else {
+              pc.addIceCandidate(new RTCIceCandidate(candidateData)).catch(console.warn);
+            }
           }
         });
       });

@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { useLayout } from '@/context/LayoutContext';
 import { playSuccessChime } from '@/lib/sound';
+import UserAvatar from '@/components/ui/UserAvatar';
 import { UserRole, Department, AcademicYear } from '@/types';
 import {
   User as UserIcon,
@@ -168,16 +169,13 @@ export default function ProfilePage() {
         <div className="interactive-card bg-gradient-to-r from-indigo-900/40 via-purple-900/30 to-[#151F32] border border-indigo-500/30 rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row items-center md:items-start justify-between gap-6">
           <div className="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
             <div className="relative group">
-              <img
+              <UserAvatar
                 src={avatar || currentUser.avatar}
-                alt={name}
-                className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover ring-4 ring-indigo-500/40 shadow-xl"
-              />
-              <span
-                className={`absolute bottom-1 right-1 w-5 h-5 rounded-full border-2 border-slate-900 ${
-                  isAvailable ? 'bg-emerald-500' : 'bg-slate-500'
-                }`}
-                title={isAvailable ? 'Available for mentorship' : 'Unavailable'}
+                name={name || currentUser.name}
+                className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl ring-4 ring-indigo-500/40 shadow-xl"
+                showOnlineIndicator={true}
+                isOnline={isAvailable}
+                indicatorClassName="w-5 h-5 bottom-1 right-1 border-slate-900"
               />
             </div>
 

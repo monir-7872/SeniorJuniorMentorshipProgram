@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import TopHeader from '@/components/layout/TopHeader';
 import BookSessionModal from '@/components/calendar/BookSessionModal';
 import RescheduleModal from '@/components/calendar/RescheduleModal';
@@ -11,6 +11,7 @@ import { useLayout } from '@/context/LayoutContext';
 import { useToast } from '@/context/ToastContext';
 import { MentorshipSession } from '@/types';
 import { DEMO_USERS_LIST } from '@/lib/demoUsers';
+import UserAvatar from '@/components/ui/UserAvatar';
 import {
   Calendar as CalendarIcon,
   Clock,
@@ -23,7 +24,26 @@ import {
   CalendarDays,
   CheckCircle2,
   XCircle,
+  Search,
+  X,
+  Filter,
 } from 'lucide-react';
+
+function getSessionTimestamp(dateStr: string, timeStr: string): number {
+  try {
+    const parts = (timeStr || '').trim().split(' ');
+    const [hoursMin, meridiem] = parts;
+    const [h, m] = (hoursMin || '00:00').split(':').map(Number);
+    let hours = isNaN(h) ? 0 : h % 12;
+    if (meridiem?.toUpperCase() === 'PM') hours += 12;
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return 0;
+    d.setHours(hours, isNaN(m) ? 0 : m, 0, 0);
+    return d.getTime();
+  } catch {
+    return new Date(dateStr).getTime() || 0;
+  }
+}
 
 export default function SessionsPage() {
   const { currentUser } = useAuth();
@@ -35,6 +55,10 @@ export default function SessionsPage() {
   const [activeTab, setActiveTab] = useState<'Upcoming' | 'Past' | 'Cancelled'>('Upcoming');
   const [bookModalOpen, setBookModalOpen] = useState(false);
   const [rescheduleSessionTarget, setRescheduleSessionTarget] = useState<MentorshipSession | null>(null);
+
+  // Calendar filtering and live search state
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Month navigation state
   const [currentDate, setCurrentDate] = useState(new Date(2026, 10, 24)); // Nov 2026
@@ -56,12 +80,42 @@ export default function SessionsPage() {
   const completedSessions = userSessions.filter((s) => s.status === 'completed');
   const cancelledSessions = userSessions.filter((s) => s.status === 'cancelled' || s.status === 'declined');
 
-  const displayedSessions =
-    activeTab === 'Upcoming'
-      ? upcomingSessions
-      : activeTab === 'Past'
-      ? completedSessions
-      : cancelledSessions;
+  // Filtered and chronologically sorted sessions
+  const displayedSessions = useMemo(() => {
+    let list =
+      activeTab === 'Upcoming'
+        ? upcomingSessions
+        : activeTab === 'Past'
+        ? completedSessions
+        : cancelledSessions;
+
+    // Filter by calendar-selected date
+    if (selectedDate) {
+      list = list.filter((s) => s.date === selectedDate);
+    }
+
+    // Filter by live search query
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      list = list.filter((s) => {
+        const isMentor = isMentorMatch(s);
+        const partnerName = isMentor ? s.menteeName : s.mentorName;
+        return (
+          s.title.toLowerCase().includes(q) ||
+          s.type.toLowerCase().includes(q) ||
+          partnerName.toLowerCase().includes(q) ||
+          (s.notes && s.notes.toLowerCase().includes(q))
+        );
+      });
+    }
+
+    // Sort: Upcoming nearest-first (ascending), Past/Cancelled newest-first (descending)
+    return [...list].sort((a, b) => {
+      const timeA = getSessionTimestamp(a.date, a.time);
+      const timeB = getSessionTimestamp(b.date, b.time);
+      return activeTab === 'Upcoming' ? timeA - timeB : timeB - timeA;
+    });
+  }, [activeTab, upcomingSessions, completedSessions, cancelledSessions, selectedDate, searchQuery, userId, userEmail]);
 
   const handleJoinCall = (sess: MentorshipSession) => {
     const isMentor = isMentorMatch(sess);
@@ -158,6 +212,55 @@ export default function SessionsPage() {
           </button>
         </div>
 
+        {/* Live Search & Active Date Filter Bar */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-[#151F32] border border-slate-200/90 dark:border-[#26334D] rounded-2xl p-3.5 shadow-xs">
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search by topic, mentor, mentee, or notes..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-10 pr-9 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {selectedDate && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-bold">
+                <CalendarDays className="w-3.5 h-3.5" />
+                <span>Date: {selectedDate}</span>
+                <button
+                  onClick={() => setSelectedDate(null)}
+                  className="hover:text-indigo-900 dark:hover:text-white ml-1 cursor-pointer"
+                  title="Clear date filter"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+            {(selectedDate || searchQuery) && (
+              <button
+                onClick={() => {
+                  setSelectedDate(null);
+                  setSearchQuery('');
+                }}
+                className="text-xs font-semibold text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer"
+              >
+                Reset filters
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* 2-Column Calendar & Sessions List View */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           
@@ -172,13 +275,15 @@ export default function SessionsPage() {
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={handlePrevMonth}
-                  className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  title="Previous Month"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
                 <button
                   onClick={handleNextMonth}
-                  className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  className="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  title="Next Month"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -201,15 +306,17 @@ export default function SessionsPage() {
               {Array.from({ length: daysInMonth }).map((_, i) => {
                 const dayNum = i + 1;
                 const dateStr = `${year}-${(month + 1).toString().padStart(2, '0')}-${dayNum.toString().padStart(2, '0')}`;
-                const hasSession = upcomingSessions.some((s) => s.date === dateStr);
-                const isSelected = dayNum === 24;
+                const hasSession = userSessions.some((s) => s.date === dateStr);
+                const isSelected = selectedDate === dateStr;
 
                 return (
                   <button
                     key={dayNum}
+                    onClick={() => setSelectedDate((prev) => (prev === dateStr ? null : dateStr))}
+                    title={`Click to filter sessions on ${dateStr}`}
                     className={`py-2.5 rounded-xl font-bold transition-all relative flex flex-col items-center justify-center cursor-pointer ${
                       isSelected
-                        ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                        ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30 ring-2 ring-indigo-400'
                         : hasSession
                         ? 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-900 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800'
                         : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
@@ -229,12 +336,22 @@ export default function SessionsPage() {
                 <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 dark:bg-indigo-400" />
                 <span>Active Mentorship Slot</span>
               </div>
-              <button
-                onClick={() => setBookModalOpen(true)}
-                className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline cursor-pointer"
-              >
-                + Schedule
-              </button>
+              <div className="flex items-center gap-3">
+                {selectedDate && (
+                  <button
+                    onClick={() => setSelectedDate(null)}
+                    className="text-xs font-semibold text-rose-500 hover:underline cursor-pointer"
+                  >
+                    Clear Filter
+                  </button>
+                )}
+                <button
+                  onClick={() => setBookModalOpen(true)}
+                  className="text-indigo-600 dark:text-indigo-400 font-bold hover:underline cursor-pointer"
+                >
+                  + Schedule
+                </button>
+              </div>
             </div>
           </div>
 
@@ -265,10 +382,10 @@ export default function SessionsPage() {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3.5">
-                        <img
+                        <UserAvatar
                           src={partnerAvatar}
-                          alt={partnerName}
-                          className="w-14 h-14 rounded-2xl object-cover ring-2 ring-slate-100 dark:ring-slate-700 shrink-0"
+                          name={partnerName}
+                          className="w-14 h-14 rounded-2xl ring-2 ring-slate-100 dark:ring-slate-700 shrink-0"
                         />
                         <div>
                           <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2.5 py-0.5 rounded-md border border-indigo-100 dark:border-indigo-900">

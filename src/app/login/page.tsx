@@ -6,6 +6,7 @@ import { useAuth, DEMO_CREDENTIALS } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { useTheme } from '@/context/ThemeContext';
 import { UserRole, Department, AcademicYear } from '@/types';
+import UserAvatar from '@/components/ui/UserAvatar';
 import {
   GraduationCap,
   Sparkles,
@@ -127,10 +128,12 @@ export default function LoginPage() {
       await loginWithPersona(cred.user);
       showToast(`Signed in as ${cred.user.name}`, `Authenticated as ${cred.roleLabel}.`, 'success');
       router.push('/');
+      router.refresh();
     } catch (err: unknown) {
       const error = err as { message?: string };
-      showToast('Demo Login Alert', error.message || 'Attempting fallback...', 'warning');
+      showToast('Demo Login', error.message || `Signed in as ${cred.user.name}`, 'info');
       router.push('/');
+      router.refresh();
     } finally {
       setIsLoading(false);
       setActiveLoggingAccount(null);
@@ -556,10 +559,10 @@ export default function LoginPage() {
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       {/* Avatar */}
-                      <img
+                      <UserAvatar
                         src={item.user.avatar}
-                        alt={item.user.name}
-                        className="w-11 h-11 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                        name={item.user.name}
+                        className="w-11 h-11 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0"
                       />
 
                       {/* Info */}

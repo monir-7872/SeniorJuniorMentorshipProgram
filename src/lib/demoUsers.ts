@@ -145,7 +145,7 @@ export const DEMO_USERS_LIST: User[] = [
     id: 'user_mentor_aisha',
     name: 'Aisha Al-Mansoor',
     email: 'aisha.mansoor@university.edu',
-    avatar: 'https://images.unsplash.com/photo-1534751516642-a171ed282186?w=200&h=200&fit=crop&crop=faces',
+    avatar: 'https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?w=200&h=200&fit=crop&crop=faces',
     role: 'mentor',
     department: 'Biomedical Engineering',
     year: '4th Year (Senior)',

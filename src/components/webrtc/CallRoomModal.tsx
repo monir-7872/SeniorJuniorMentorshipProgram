@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useWebRTC } from '@/context/WebRTCContext';
+import UserAvatar from '@/components/ui/UserAvatar';
 import {
   Mic,
   MicOff,
@@ -73,14 +74,14 @@ export default function CallRoomModal() {
         {/* Top Header Bar */}
         <div className="absolute top-0 inset-x-0 z-30 flex items-center justify-between px-6 py-4 bg-gradient-to-b from-slate-950/80 to-transparent backdrop-blur-sm">
           <div className="flex items-center gap-3">
-            <div className="relative">
-              <img
-                src={partner.avatar}
-                alt={partner.name}
-                className="w-10 h-10 rounded-full object-cover ring-2 ring-indigo-500/50 shadow-md"
-              />
-              <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-slate-900 rounded-full" />
-            </div>
+            <UserAvatar
+              src={partner.avatar}
+              name={partner.name}
+              className="w-10 h-10 rounded-full ring-2 ring-indigo-500/50 shadow-md"
+              showOnlineIndicator={true}
+              isOnline={true}
+              indicatorClassName="w-3 h-3 bottom-0 right-0 border-slate-900"
+            />
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-white font-semibold text-base leading-tight">{partner.name}</h3>
@@ -138,10 +139,10 @@ export default function CallRoomModal() {
               <div className="relative mb-6">
                 <div className="absolute -inset-4 rounded-full bg-indigo-500/20 animate-ping" />
                 <div className="absolute -inset-8 rounded-full bg-indigo-500/10 animate-pulse" />
-                <img
+                <UserAvatar
                   src={partner.avatar}
-                  alt={partner.name}
-                  className="relative w-32 h-32 rounded-full object-cover ring-4 ring-indigo-500 shadow-2xl"
+                  name={partner.name}
+                  className="relative w-32 h-32 rounded-full ring-4 ring-indigo-500 shadow-2xl"
                 />
               </div>
               <h2 className="text-2xl font-bold text-white mb-1">{partner.name}</h2>

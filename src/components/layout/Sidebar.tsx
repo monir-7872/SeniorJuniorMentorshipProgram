@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useMentorship } from '@/context/MentorshipContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useLayout } from '@/context/LayoutContext';
+import UserAvatar from '@/components/ui/UserAvatar';
 import {
   LayoutDashboard,
   Users,
@@ -206,14 +207,14 @@ export default function Sidebar() {
             className="flex items-center gap-3 min-w-0 hover:opacity-85 transition-opacity group flex-1 cursor-pointer"
             title="View & Edit Profile"
           >
-            <div className="relative shrink-0">
-              <img
-                src={currentUser.avatar}
-                alt={currentUser.name}
-                className="w-10 h-10 rounded-full object-cover ring-2 ring-slate-700 group-hover:ring-indigo-500 transition-all"
-              />
-              <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-slate-900 rounded-full" />
-            </div>
+            <UserAvatar
+              src={currentUser.avatar}
+              name={currentUser.name}
+              className="w-10 h-10 rounded-full ring-2 ring-slate-700 group-hover:ring-indigo-500 transition-all"
+              showOnlineIndicator={true}
+              isOnline={true}
+              indicatorClassName="w-3 h-3 bottom-0 right-0 border-slate-900"
+            />
             <div className="min-w-0">
               <p className="text-sm font-bold text-white truncate group-hover:text-indigo-400 transition-colors">{currentUser.name}</p>
               <p className="text-xs text-slate-400 truncate">{currentUser.email}</p>

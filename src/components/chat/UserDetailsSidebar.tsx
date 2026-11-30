@@ -5,6 +5,7 @@ import { User } from '@/types';
 import { useMentorship } from '@/context/MentorshipContext';
 import { downloadFile } from '@/lib/utils';
 import { LinkedinIcon, GithubIcon } from '@/components/ui/SocialIcons';
+import UserAvatar from '@/components/ui/UserAvatar';
 import {
   X,
   Target,
@@ -43,12 +44,14 @@ export default function UserDetailsSidebar({ partner, onClose }: UserDetailsSide
         {/* Profile Card */}
         <div className="text-center">
           <div className="relative inline-block">
-            <img
+            <UserAvatar
               src={partner.avatar}
-              alt={partner.name}
-              className="w-20 h-20 rounded-2xl object-cover ring-2 ring-indigo-200 dark:ring-indigo-500/50 shadow-md mx-auto"
+              name={partner.name}
+              className="w-20 h-20 rounded-2xl ring-2 ring-indigo-200 dark:ring-indigo-500/50 shadow-md mx-auto"
+              showOnlineIndicator={true}
+              isOnline={Boolean(partner.isOnline)}
+              indicatorClassName="w-4 h-4 bottom-0 right-0"
             />
-            <span className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 border-2 border-white dark:border-[#151F32] rounded-full" />
           </div>
 
           <h4 className="text-base font-bold text-slate-900 dark:text-white mt-2.5">{partner.name}</h4>

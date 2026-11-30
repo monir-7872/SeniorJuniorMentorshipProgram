@@ -8,6 +8,7 @@ import { useMentorship } from '@/context/MentorshipContext';
 import { useWebRTC } from '@/context/WebRTCContext';
 import { useLayout } from '@/context/LayoutContext';
 import { INITIAL_USERS } from '@/lib/mockData';
+import UserAvatar from '@/components/ui/UserAvatar';
 import Link from 'next/link';
 import {
   UserCheck,
@@ -177,14 +178,14 @@ export default function MyConnectionsPage() {
                       <div>
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex items-center gap-3.5">
-                            <div className="relative">
-                              <img
-                                src={partnerAvatar}
-                                alt={partnerName}
-                                className="w-16 h-16 rounded-2xl object-cover ring-2 ring-slate-100 dark:ring-slate-700 shadow-xs"
-                              />
-                              <span className="absolute bottom-0 right-0 w-4 h-4 bg-emerald-500 border-2 border-white dark:border-[#151F32] rounded-full" />
-                            </div>
+                            <UserAvatar
+                              src={partnerAvatar}
+                              name={partnerName}
+                              className="w-16 h-16 rounded-2xl ring-2 ring-slate-100 dark:ring-slate-700 shadow-xs"
+                              showOnlineIndicator={true}
+                              isOnline={Boolean(currentUser?.id === partnerId || req.mentorEmail === currentUser?.email || req.menteeEmail === currentUser?.email)}
+                              indicatorClassName="w-4 h-4 bottom-0 right-0"
+                            />
                             <div>
                               <div className="flex items-center gap-1.5">
                                 <h4 className="text-lg font-bold text-slate-900 dark:text-white">{partnerName}</h4>
@@ -275,10 +276,10 @@ export default function MyConnectionsPage() {
                       <div>
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex items-center gap-3">
-                            <img
+                            <UserAvatar
                               src={isIncoming ? req.menteeAvatar : req.mentorAvatar}
-                              alt={isIncoming ? req.menteeName : req.mentorName}
-                              className="w-14 h-14 rounded-2xl object-cover ring-2 ring-indigo-100 dark:ring-indigo-900"
+                              name={isIncoming ? req.menteeName : req.mentorName}
+                              className="w-14 h-14 rounded-2xl ring-2 ring-indigo-100 dark:ring-indigo-900"
                             />
                             <div>
                               <h4 className="text-base font-bold text-slate-900 dark:text-white">

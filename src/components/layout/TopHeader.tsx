@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useMentorship } from '@/context/MentorshipContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useLayout } from '@/context/LayoutContext';
+import UserAvatar from '@/components/ui/UserAvatar';
 import {
   Bell,
   Search,
@@ -98,7 +99,7 @@ export default function TopHeader({ title, subtitle, onOpenQuickAction }: TopHea
             {title}
           </h1>
           {subtitle && (
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium hidden sm:block">
               {subtitle}
             </p>
           )}
@@ -192,10 +193,10 @@ export default function TopHeader({ title, subtitle, onOpenQuickAction }: TopHea
                       {/* Avatar / Icon */}
                       <div className="relative shrink-0 mt-0.5">
                         {notif.senderAvatar ? (
-                          <img
+                          <UserAvatar
                             src={notif.senderAvatar}
-                            alt={notif.senderName}
-                            className="w-9 h-9 rounded-xl object-cover ring-1 ring-slate-200 dark:ring-slate-700"
+                            name={notif.senderName}
+                            className="w-9 h-9 rounded-xl ring-1 ring-slate-200 dark:ring-slate-700"
                           />
                         ) : (
                           <div className="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-950 flex items-center justify-center text-indigo-600">
@@ -270,12 +271,14 @@ export default function TopHeader({ title, subtitle, onOpenQuickAction }: TopHea
           className="relative shrink-0 hover:ring-2 hover:ring-indigo-500 rounded-full transition-all"
           title="View & Edit Profile"
         >
-          <img
+          <UserAvatar
             src={currentUser.avatar}
-            alt={currentUser.name}
-            className="w-9 h-9 rounded-full object-cover ring-2 ring-slate-200 dark:ring-slate-700"
+            name={currentUser.name}
+            className="w-9 h-9 rounded-full ring-2 ring-slate-200 dark:ring-slate-700"
+            showOnlineIndicator={true}
+            isOnline={true}
+            indicatorClassName="w-2.5 h-2.5 bottom-0 right-0"
           />
-          <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white dark:border-[#151F32] rounded-full" />
         </Link>
       </div>
     </header>

@@ -3,6 +3,7 @@
 import React from 'react';
 import { User } from '@/types';
 import { LinkedinIcon, GithubIcon } from '@/components/ui/SocialIcons';
+import UserAvatar from '@/components/ui/UserAvatar';
 import {
   X,
   Star,
@@ -40,10 +41,13 @@ export default function MentorProfileModal({ mentor, onClose, onRequest }: Mento
           {/* Avatar & Header Overlap */}
           <div className="relative z-10 -mt-12 flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
             <div className="flex items-end gap-3.5">
-              <img
+              <UserAvatar
                 src={mentor.avatar}
-                alt={mentor.name}
-                className="w-24 h-24 rounded-2xl object-cover object-top ring-4 ring-white dark:ring-slate-900 shadow-md bg-white dark:bg-slate-800 shrink-0"
+                name={mentor.name}
+                className="w-24 h-24 rounded-2xl ring-4 ring-white dark:ring-slate-900 shadow-md bg-white dark:bg-slate-800 shrink-0"
+                showOnlineIndicator={Boolean(mentor.isOnline)}
+                isOnline={Boolean(mentor.isOnline)}
+                indicatorClassName="w-4 h-4 bottom-1 right-1"
               />
               <div className="pt-2">
                 <div className="flex items-center gap-1.5">

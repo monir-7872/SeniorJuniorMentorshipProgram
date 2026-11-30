@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { User } from '@/types';
+import UserAvatar from '@/components/ui/UserAvatar';
 import { Star, Building2, CheckCircle2, Send } from 'lucide-react';
 
 interface MentorCardProps {
@@ -17,17 +18,14 @@ export default function MentorCard({ mentor, onPreview, onRequest }: MentorCardP
         {/* Top Header & Avatar */}
         <div className="flex items-start justify-between gap-3">
           <div className="relative">
-            <img
+            <UserAvatar
               src={mentor.avatar}
-              alt={mentor.name}
-              className="w-16 h-16 rounded-2xl object-cover ring-2 ring-slate-100 dark:ring-slate-700 shadow-xs"
+              name={mentor.name}
+              className="w-16 h-16 rounded-2xl ring-2 ring-slate-100 dark:ring-slate-700 shadow-xs"
+              showOnlineIndicator={Boolean(mentor.isOnline)}
+              isOnline={Boolean(mentor.isOnline)}
+              indicatorClassName="w-4 h-4 -bottom-1 -right-1"
             />
-            {mentor.isAvailable && (
-              <span
-                className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-500 border-2 border-white dark:border-[#151F32] rounded-full"
-                title="Available for mentorship"
-              />
-            )}
           </div>
 
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800 text-xs font-extrabold shadow-2xs">

@@ -7,6 +7,7 @@ import { useMentorship } from '@/context/MentorshipContext';
 import { useLayout } from '@/context/LayoutContext';
 import { DEMO_USERS_LIST } from '@/lib/demoUsers';
 import { Search, Menu, Plus, Users, X, Check } from 'lucide-react';
+import UserAvatar from '@/components/ui/UserAvatar';
 
 interface ConversationListProps {
   conversations: Conversation[];
@@ -190,18 +191,18 @@ export default function ConversationList({
               >
                 <div className="relative shrink-0">
                   {conv.isGroup ? (
-                    <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-xs">
+                    <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-xs shrink-0">
                       <Users className="w-6 h-6" />
                     </div>
                   ) : (
-                    <>
-                      <img
-                        src={partner.avatar}
-                        alt={title || ''}
-                        className="w-12 h-12 rounded-2xl object-cover ring-2 ring-slate-100 dark:ring-slate-700"
-                      />
-                      <span className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 border-2 border-white dark:border-[#151F32] rounded-full" />
-                    </>
+                    <UserAvatar
+                      src={partner.avatar}
+                      name={title || partner.name}
+                      className="w-12 h-12 rounded-2xl ring-2 ring-slate-100 dark:ring-slate-700"
+                      showOnlineIndicator={true}
+                      isOnline={Boolean(partner.isOnline)}
+                      indicatorClassName="w-3.5 h-3.5 bottom-0 right-0"
+                    />
                   )}
                 </div>
 
@@ -289,10 +290,10 @@ export default function ConversationList({
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <img
+                          <UserAvatar
                             src={user.avatar}
-                            alt={user.name}
-                            className="w-8 h-8 rounded-full object-cover shrink-0"
+                            name={user.name}
+                            className="w-8 h-8 rounded-full"
                           />
                           <div className="min-w-0">
                             <p className="text-xs font-bold truncate">{user.name}</p>

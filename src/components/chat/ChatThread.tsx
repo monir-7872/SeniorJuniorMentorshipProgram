@@ -7,6 +7,7 @@ import { useMentorship } from '@/context/MentorshipContext';
 import { useWebRTC } from '@/context/WebRTCContext';
 import { useToast } from '@/context/ToastContext';
 import { downloadFile } from '@/lib/utils';
+import UserAvatar from '@/components/ui/UserAvatar';
 import {
   Phone,
   Video,
@@ -140,26 +141,30 @@ export default function ChatThread({
                 <Users className="w-6 h-6" />
               </div>
             ) : (
-              <>
-                <img
-                  src={partner.avatar}
-                  alt={partner.name}
-                  className="w-11 h-11 rounded-2xl object-cover ring-2 ring-slate-200 dark:ring-slate-700 shadow-xs"
-                />
-                <span className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 border-2 border-white dark:border-[#151F32] rounded-full" />
-              </>
+              <UserAvatar
+                src={partner.avatar}
+                name={partner.name}
+                className="w-11 h-11 rounded-2xl ring-2 ring-slate-200 dark:ring-slate-700 shadow-xs"
+                showOnlineIndicator={true}
+                isOnline={Boolean(partner.isOnline)}
+                indicatorClassName="w-3.5 h-3.5 bottom-0 right-0"
+              />
             )}
           </div>
           <div className="min-w-0">
             <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">
               {conversation.isGroup ? conversation.groupName || 'Group Chat' : partner.name}
             </h3>
-            <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1.5 truncate">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <p className={`text-xs font-semibold flex items-center gap-1.5 truncate ${
+              partner.isOnline ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
+            }`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${partner.isOnline ? 'bg-emerald-500' : 'bg-slate-400'}`} />
               <span>
                 {conversation.isGroup
                   ? `${conversation.participants.length} members`
-                  : `Online • ${partner.headline || partner.department}`}
+                  : partner.isOnline
+                  ? `Active Now • ${partner.headline || partner.department}`
+                  : `Offline • ${partner.headline || partner.department}`}
               </span>
             </p>
           </div>
@@ -213,10 +218,10 @@ export default function ChatThread({
               className={`flex items-end gap-2.5 ${isMe ? 'justify-end' : 'justify-start'}`}
             >
               {!isMe && (
-                <img
+                <UserAvatar
                   src={msg.senderAvatar}
-                  alt={msg.senderName}
-                  className="w-9 h-9 rounded-full object-cover shrink-0 mb-1 ring-1 ring-slate-300 dark:ring-slate-700"
+                  name={msg.senderName}
+                  className="w-9 h-9 rounded-full ring-1 ring-slate-300 dark:ring-slate-700 mb-1"
                 />
               )}
 
@@ -275,10 +280,10 @@ export default function ChatThread({
         {/* Dynamic Typing Indicator */}
         {isTyping && (
           <div className="flex items-center gap-2.5 text-slate-400 text-xs animate-in fade-in">
-            <img
+            <UserAvatar
               src={partner.avatar}
-              alt={partner.name}
-              className="w-8 h-8 rounded-full object-cover"
+              name={partner.name}
+              className="w-8 h-8 rounded-full"
             />
             <div className="bg-white dark:bg-[#151F32] border border-slate-200/90 dark:border-[#26334D] px-3.5 py-2.5 rounded-2xl rounded-bl-xs flex items-center gap-1.5 shadow-xs">
               <span className="w-2 h-2 bg-slate-400 rounded-full animate-bounce" />

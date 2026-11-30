@@ -26,6 +26,8 @@ export interface User {
   rating: number;
   reviewCount: number;
   isAvailable: boolean;
+  isOnline?: boolean;
+  lastSeen?: string;
   hourlyRate?: string;
   linkedIn?: string;
   github?: string;
@@ -160,6 +162,8 @@ export interface SharedResource {
   authorRole: string;
   downloadsCount: number;
   likesCount: number;
+  likedBy?: string[];
+  content?: string;
   isBookmarked?: boolean;
   createdAt: string;
 }

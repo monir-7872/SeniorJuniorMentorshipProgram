@@ -7,6 +7,7 @@ import { useWebRTC } from '@/context/WebRTCContext';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { DEMO_USERS_LIST } from '@/lib/demoUsers';
+import UserAvatar from '@/components/ui/UserAvatar';
 import { Calendar, Video, Clock, ArrowRight, User } from 'lucide-react';
 
 export default function UpcomingSessionsWidget({ onBookClick }: { onBookClick?: () => void }) {
@@ -96,10 +97,10 @@ export default function UpcomingSessionsWidget({ onBookClick }: { onBookClick?: 
               className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-500/60 bg-slate-50/70 dark:bg-slate-800/50 hover:bg-white dark:hover:bg-slate-800 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
             >
               <div className="flex items-start gap-3.5 min-w-0">
-                <img
-                  src={sess.mentorAvatar}
-                  alt={sess.mentorName}
-                  className="w-12 h-12 rounded-2xl object-cover ring-2 ring-slate-200 dark:ring-slate-700 shrink-0"
+                <UserAvatar
+                  src={currentUser.role === 'mentor' ? sess.menteeAvatar : sess.mentorAvatar}
+                  name={currentUser.role === 'mentor' ? sess.menteeName : sess.mentorName}
+                  className="w-12 h-12 rounded-2xl ring-2 ring-slate-200 dark:ring-slate-700 shrink-0"
                 />
                 <div className="min-w-0">
                   <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">

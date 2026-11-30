@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useWebRTC } from '@/context/WebRTCContext';
+import UserAvatar from '@/components/ui/UserAvatar';
 import { Phone, PhoneOff, Video, Sparkles } from 'lucide-react';
 
 export default function IncomingCallAlert() {
@@ -21,12 +22,14 @@ export default function IncomingCallAlert() {
         <div className="flex items-start gap-4">
           <div className="relative shrink-0">
             <div className="absolute -inset-1 rounded-full bg-indigo-500/30 animate-ping" />
-            <img
+            <UserAvatar
               src={caller.avatar}
-              alt={caller.name}
-              className="relative w-14 h-14 rounded-full object-cover ring-2 ring-indigo-400 shadow-md"
+              name={caller.name}
+              className="relative w-14 h-14 rounded-full ring-2 ring-indigo-400 shadow-md"
+              showOnlineIndicator={true}
+              isOnline={true}
+              indicatorClassName="w-3.5 h-3.5 bottom-0 right-0 border-slate-900"
             />
-            <span className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 border-2 border-slate-900 rounded-full" />
           </div>
 
           <div className="flex-1 min-w-0">
