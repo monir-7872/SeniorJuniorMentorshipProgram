@@ -26,9 +26,9 @@ export default function MentorProfileModal({ mentor, onClose, onRequest }: Mento
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
       <div className="w-full max-w-2xl bg-white dark:bg-[#151F32] border border-slate-200/80 dark:border-[#26334D] rounded-3xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
-        
+
         {/* Banner Cover */}
-        <div className="relative z-0 h-28 bg-gradient-to-r from-[#0B1528] via-indigo-900 to-purple-900 p-4 flex justify-end items-start shrink-0">
+        <div className="relative z-0 h-20 bg-gradient-to-r from-[#0B1528] via-indigo-900 to-purple-900 p-4 flex justify-end items-start shrink-0">
           <button
             onClick={onClose}
             aria-label="Close modal"
@@ -40,32 +40,40 @@ export default function MentorProfileModal({ mentor, onClose, onRequest }: Mento
 
         {/* Modal Body */}
         <div className="px-6 pb-6 overflow-y-auto">
-          {/* Avatar & Header Overlap */}
-          <div className="relative z-10 -mt-12 flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
-            <div className="flex items-end gap-3.5">
+          {/* Avatar & Header Info */}
+          <div className="relative z-10 mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-4 min-w-0">
               <UserAvatar
                 src={mentor.avatar}
                 name={mentor.name}
-                className="w-24 h-24 rounded-2xl ring-4 ring-white dark:ring-slate-900 shadow-md bg-white dark:bg-slate-800 shrink-0"
+                className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl ring-4 ring-white dark:ring-slate-900 shadow-md bg-white dark:bg-slate-800 shrink-0 [&_img]:object-cover [&_img]:object-top"
                 showOnlineIndicator={Boolean(mentor.isOnline)}
                 isOnline={Boolean(mentor.isOnline)}
                 indicatorClassName="w-4 h-4 bottom-1 right-1"
               />
-              <div className="pt-2">
-                <div className="flex items-center gap-1.5">
-                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">{mentor.name}</h2>
-                  <CheckCircle2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white break-words leading-snug">
+                    {mentor.name}
+                  </h2>
+                  <CheckCircle2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
                 </div>
-                <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">{mentor.department}</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">{mentor.year}</p>
+                <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 break-words">
+                  {mentor.department}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {mentor.year}
+                </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <div className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50 text-xs font-bold">
                 <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
                 <span>{mentor.rating.toFixed(1)}</span>
-                <span className="text-amber-600/70 dark:text-amber-400/70 font-normal">({mentor.reviewCount} reviews)</span>
+                <span className="text-amber-600/70 dark:text-amber-400/70 font-normal">
+                  ({mentor.reviewCount} reviews)
+                </span>
               </div>
             </div>
           </div>
