@@ -3,10 +3,15 @@
 import React, { useState, useMemo } from 'react';
 import TopHeader from '@/components/layout/TopHeader';
 import UploadResourceModal from '@/components/resources/UploadResourceModal';
+import ResourcePreviewModal from '@/components/resources/ResourcePreviewModal';
+import UserAvatar from '@/components/ui/UserAvatar';
+import { useAuth } from '@/context/AuthContext';
 import { useMentorship } from '@/context/MentorshipContext';
 import { useLayout } from '@/context/LayoutContext';
+import { useToast } from '@/context/ToastContext';
 import { ResourceCategory, SharedResource } from '@/types';
 import { downloadFile } from '@/lib/utils';
+import { createResourceBlob } from '@/lib/resourceFiles';
 import {
   BookOpen,
   Search,
@@ -14,6 +19,7 @@ import {
   Download,
   Bookmark,
   Heart,
+  Eye,
 } from 'lucide-react';
 
 const CATEGORIES: ('All' | ResourceCategory | 'Bookmarked')[] = [
@@ -27,12 +33,17 @@ const CATEGORIES: ('All' | ResourceCategory | 'Bookmarked')[] = [
 ];
 
 export default function ResourcesPage() {
+  const { currentUser } = useAuth();
   const { resources, toggleBookmarkResource, likeResource } = useMentorship();
   const { setQuickActionOpen } = useLayout();
+  const { showToast } = useToast();
 
   const [activeCategory, setActiveCategory] = useState<'All' | ResourceCategory | 'Bookmarked'>('All');
   const [search, setSearch] = useState('');
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [previewResource, setPreviewResource] = useState<SharedResource | null>(null);
+
+  const actorKey = (currentUser.email || currentUser.id || '').toLowerCase();
 
   const filteredResources = useMemo(() => {
     return resources.filter((res) => {
@@ -61,7 +72,11 @@ export default function ResourcesPage() {
   }, [resources, activeCategory, search]);
 
   const handleDownload = (res: SharedResource) => {
-    downloadFile(res.downloadUrl, `${res.title.replace(/[^a-zA-Z0-9]/g, '_')}.${res.fileType.toLowerCase()}`);
+    const { blob, filename } = createResourceBlob(res);
+    const objectUrl = URL.createObjectURL(blob);
+    downloadFile(objectUrl, filename);
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+    showToast('Downloading File', `${filename} is being saved to your device.`, 'success');
   };
 
   return (
@@ -156,7 +171,10 @@ export default function ResourcesPage() {
                           <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2.5 py-0.5 rounded-md border border-indigo-100 dark:border-indigo-900">
                             {res.category}
                           </span>
-                          <h4 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors mt-1">
+                          <h4
+                            onClick={() => setPreviewResource(res)}
+                            className="text-base sm:text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors mt-1 cursor-pointer"
+                          >
                             {res.title}
                           </h4>
                         </div>
@@ -193,13 +211,13 @@ export default function ResourcesPage() {
                     </div>
                   </div>
 
-                  {/* Footer & Download Action */}
+                  {/* Footer & Actions */}
                   <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between flex-wrap gap-3">
                     <div className="flex items-center gap-2.5">
-                      <img
+                      <UserAvatar
                         src={res.authorAvatar}
-                        alt={res.authorName}
-                        className="w-8 h-8 rounded-full object-cover ring-1 ring-slate-200 dark:ring-slate-700"
+                        name={res.authorName}
+                        className="w-8 h-8 rounded-full ring-1 ring-slate-200 dark:ring-slate-700"
                       />
                       <div>
                         <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 leading-tight">{res.authorName}</p>
@@ -207,23 +225,43 @@ export default function ResourcesPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2.5">
-                      {/* Like button */}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {/* Toggleable One-Love Reaction Button */}
+                      {(() => {
+                        const likedList = Array.isArray(res.likedBy) ? res.likedBy : [];
+                        const hasLiked = likedList.includes(actorKey) || likedList.includes(currentUser.id);
+                        return (
+                          <button
+                            onClick={() => likeResource(res.id)}
+                            title={hasLiked ? 'Remove love reaction' : 'Give love reaction'}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                              hasLiked
+                                ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-700 text-rose-600 dark:text-rose-400'
+                                : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-rose-600 hover:border-rose-300'
+                            }`}
+                          >
+                            <Heart className={`w-4 h-4 ${hasLiked ? 'fill-rose-500 text-rose-500 scale-110' : 'text-rose-500'} transition-transform`} />
+                            <span>{res.likesCount}</span>
+                          </button>
+                        );
+                      })()}
+
+                      {/* Open / Preview Button */}
                       <button
-                        onClick={() => likeResource(res.id)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-rose-600 hover:border-rose-300 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                        onClick={() => setPreviewResource(res)}
+                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/70 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 font-bold text-xs sm:text-sm transition-all cursor-pointer"
                       >
-                        <Heart className="w-4 h-4 text-rose-500" />
-                        <span>{res.likesCount}</span>
+                        <Eye className="w-4 h-4" />
+                        <span>Open</span>
                       </button>
 
                       {/* Download Button */}
                       <button
                         onClick={() => handleDownload(res)}
-                        className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-indigo-600/25 hover:scale-102 active:scale-98 transition-all cursor-pointer"
+                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-indigo-600/25 hover:scale-102 active:scale-98 transition-all cursor-pointer"
                       >
                         <Download className="w-4 h-4" />
-                        <span>Download ({res.fileSize})</span>
+                        <span>Download</span>
                       </button>
                     </div>
                   </div>
@@ -239,6 +277,12 @@ export default function ResourcesPage() {
       <UploadResourceModal
         isOpen={uploadModalOpen}
         onClose={() => setUploadModalOpen(false)}
+      />
+
+      <ResourcePreviewModal
+        resource={previewResource}
+        isOpen={Boolean(previewResource)}
+        onClose={() => setPreviewResource(null)}
       />
 
     </div>

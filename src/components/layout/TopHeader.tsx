@@ -83,23 +83,23 @@ export default function TopHeader({ title, subtitle, onOpenQuickAction }: TopHea
   };
 
   return (
-    <header className="sticky top-0 z-20 bg-white/95 dark:bg-[#151F32]/95 backdrop-blur-md border-b border-slate-200/90 dark:border-[#26334D] px-4 sm:px-8 py-4 flex items-center justify-between transition-colors duration-200 shadow-xs">
+    <header className="sticky top-0 z-30 w-full bg-white/95 dark:bg-[#151F32]/95 backdrop-blur-md border-b border-slate-200/90 dark:border-[#26334D] px-3 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center justify-between gap-2 sm:gap-4 transition-colors duration-200 shadow-xs">
       {/* Left: Mobile Hamburger & Title */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
         <button
           onClick={openMobileSidebar}
-          className="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 transition-colors"
+          className="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
           title="Open Navigation Menu"
         >
           <Menu className="w-5 h-5" />
         </button>
 
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight truncate">
             {title}
           </h1>
           {subtitle && (
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium hidden sm:block">
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium hidden sm:block truncate">
               {subtitle}
             </p>
           )}
@@ -107,7 +107,7 @@ export default function TopHeader({ title, subtitle, onOpenQuickAction }: TopHea
       </div>
 
       {/* Right Action Icons & Persona Switcher */}
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
         {/* Universal Search Bar */}
         <form onSubmit={handleSearchSubmit} className="hidden md:flex relative items-center">
           <Search className="w-4 h-4 absolute left-3 text-slate-400 pointer-events-none" />
@@ -134,17 +134,17 @@ export default function TopHeader({ title, subtitle, onOpenQuickAction }: TopHea
         {/* Theme Toggle Button */}
         <button
           onClick={toggleTheme}
-          className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors shadow-xs"
+          className="p-2 sm:p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors shadow-xs shrink-0 cursor-pointer"
           title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
         >
           {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-600" />}
         </button>
 
         {/* Notification Bell Dropdown */}
-        <div className="relative">
+        <div className="relative shrink-0">
           <button
             onClick={() => setShowNotifications(!showNotifications)}
-            className="relative p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+            className="relative p-2 sm:p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
             title="Notifications"
           >
             <Bell className="w-4 h-4" />
@@ -156,7 +156,7 @@ export default function TopHeader({ title, subtitle, onOpenQuickAction }: TopHea
           </button>
 
           {showNotifications && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-[#151F32] border border-slate-200 dark:border-[#26334D] rounded-2xl shadow-2xl z-50 p-3.5 animate-in fade-in zoom-in-95 duration-150">
+            <div className="absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-[#151F32] border border-slate-200 dark:border-[#26334D] rounded-2xl shadow-2xl z-50 p-3.5 animate-in fade-in zoom-in-95 duration-150">
               <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800 px-1">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-bold text-slate-900 dark:text-white">Notifications</span>
@@ -259,22 +259,23 @@ export default function TopHeader({ title, subtitle, onOpenQuickAction }: TopHea
         {/* Quick Action Button */}
         <button
           onClick={handleQuickAction}
-          className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-indigo-600/20 hover:scale-102 active:scale-98 transition-all cursor-pointer"
+          className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-indigo-600/20 hover:scale-102 active:scale-98 transition-all cursor-pointer shrink-0"
         >
-          <Plus className="w-4 h-4" />
-          <span>Quick Action</span>
+          <Plus className="w-4 h-4 shrink-0" />
+          <span className="sm:hidden">Quick</span>
+          <span className="hidden sm:inline">Quick Action</span>
         </button>
 
         {/* Profile Avatar Button */}
         <Link
           href="/profile"
-          className="relative shrink-0 hover:ring-2 hover:ring-indigo-500 rounded-full transition-all"
+          className="relative shrink-0 mr-0.5 sm:mr-0 hover:ring-2 hover:ring-indigo-500 rounded-full transition-all"
           title="View & Edit Profile"
         >
           <UserAvatar
             src={currentUser.avatar}
             name={currentUser.name}
-            className="w-9 h-9 rounded-full ring-2 ring-slate-200 dark:ring-slate-700"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full ring-2 ring-slate-200 dark:ring-slate-700"
             showOnlineIndicator={true}
             isOnline={true}
             indicatorClassName="w-2.5 h-2.5 bottom-0 right-0"

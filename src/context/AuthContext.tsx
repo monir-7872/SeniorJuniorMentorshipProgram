@@ -25,6 +25,7 @@ export interface SignUpData {
   email: string;
   password: string;
   name: string;
+  phone?: string;
   role: UserRole;
   department: Department;
   year: AcademicYear;
@@ -242,6 +243,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         id: cred.user.uid,
         name: data.name,
         email: data.email.trim(),
+        phone: data.phone?.trim() || '',
         avatar:
           data.role === 'mentor'
             ? 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=200&h=200&fit=crop&crop=faces'
@@ -290,6 +292,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const demoAcc = DEMO_ACCOUNTS.find((d) => d.user.email.toLowerCase() === targetUser.email.toLowerCase());
     const password = demoAcc ? demoAcc.password : 'demo1234';
     const cleanEmail = targetUser.email.trim();
+
+    // Mark previous user offline before switching accounts
+    if (auth.currentUser && auth.currentUser.email?.toLowerCase() !== cleanEmail.toLowerCase()) {
+      await updateDoc(doc(db, 'users', auth.currentUser.uid), {
+        isOnline: false,
+        lastSeen: new Date().toISOString(),
+      }).catch(() => {});
+    }
 
     // 1. Instantly set synchronous state so router.push('/') navigates immediately in ONE click
     const activeUser = { ...targetUser, isOnline: true };
@@ -351,8 +361,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const updateProfile = async (data: Partial<User>): Promise<void> => {
     const updated = { ...currentUser, ...data };
     setCurrentUser(updated);
-    if (auth.currentUser) {
-      await setDoc(doc(db, 'users', auth.currentUser.uid), cleanFirestoreData(data), { merge: true });
+    try {
+      localStorage.setItem('mentorlink_active_persona', JSON.stringify(updated));
+    } catch {}
+    const targetUid = auth.currentUser?.uid || currentUser.id;
+    if (targetUid) {
+      await setDoc(doc(db, 'users', targetUid), cleanFirestoreData(data), { merge: true });
     }
   };
 

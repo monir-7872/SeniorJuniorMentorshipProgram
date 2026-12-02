@@ -21,7 +21,7 @@ export default function ConversationList({
   onSelect,
 }: ConversationListProps) {
   const { currentUser } = useAuth();
-  const { createGroupConversation, requests, mentors } = useMentorship();
+  const { createGroupConversation, requests, mentors, isUserOnline } = useMentorship();
   const { openMobileSidebar } = useLayout();
   const [activeTab, setActiveTab] = useState<'All' | 'Unread' | 'Mentors' | 'Groups'>('All');
   const [search, setSearch] = useState('');
@@ -200,7 +200,7 @@ export default function ConversationList({
                       name={title || partner.name}
                       className="w-12 h-12 rounded-2xl ring-2 ring-slate-100 dark:ring-slate-700"
                       showOnlineIndicator={true}
-                      isOnline={Boolean(partner.isOnline)}
+                      isOnline={isUserOnline(partner.id, partner.email)}
                       indicatorClassName="w-3.5 h-3.5 bottom-0 right-0"
                     />
                   )}

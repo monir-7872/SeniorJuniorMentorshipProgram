@@ -45,6 +45,7 @@ export default function LoginPage() {
   // Sign Up form state
   const [signupName, setSignupName] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
+  const [signupPhone, setSignupPhone] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
   const [signupRole, setSignupRole] = useState<UserRole>('mentee');
   const [signupDepartment, setSignupDepartment] = useState<Department>('Computer Science & Engineering');
@@ -101,6 +102,7 @@ export default function LoginPage() {
       await signUp({
         name: signupName.trim(),
         email: signupEmail.trim(),
+        phone: signupPhone.trim(),
         password: signupPassword,
         role: signupRole,
         department: signupDepartment,
@@ -349,6 +351,20 @@ export default function LoginPage() {
                       placeholder="name@university.edu"
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                       required
+                    />
+                  </div>
+
+                  {/* Mobile Number */}
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                      Mobile Number
+                    </label>
+                    <input
+                      type="tel"
+                      value={signupPhone}
+                      onChange={(e) => setSignupPhone(e.target.value)}
+                      placeholder="e.g. +1 (555) 234-5678"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                   </div>
 

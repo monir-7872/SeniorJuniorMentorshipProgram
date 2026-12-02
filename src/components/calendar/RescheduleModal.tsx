@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { MentorshipSession } from '@/types';
 import { useMentorship } from '@/context/MentorshipContext';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { X, Calendar } from 'lucide-react';
 
 interface RescheduleModalProps {
@@ -21,6 +22,7 @@ const TIME_SLOTS = [
 
 export default function RescheduleModal({ session, onClose }: RescheduleModalProps) {
   const { rescheduleSession } = useMentorship();
+  useBodyScrollLock(Boolean(session));
 
   const [date, setDate] = useState(session?.date || '');
   const [time, setTime] = useState(session?.time || '03:30 PM');
@@ -35,7 +37,7 @@ export default function RescheduleModal({ session, onClose }: RescheduleModalPro
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-      <div className="w-full max-w-md bg-white border border-slate-200/80 rounded-3xl p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+      <div className="w-full max-w-md bg-white dark:bg-[#151F32] border border-slate-200/80 dark:border-[#26334D] rounded-3xl p-6 shadow-2xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto custom-scrollbar">
         
         <div className="flex items-center justify-between pb-4 border-b border-slate-100">
           <div className="flex items-center gap-2.5">

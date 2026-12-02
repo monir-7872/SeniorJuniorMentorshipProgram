@@ -4,6 +4,7 @@ import React from 'react';
 import { User } from '@/types';
 import { LinkedinIcon, GithubIcon } from '@/components/ui/SocialIcons';
 import UserAvatar from '@/components/ui/UserAvatar';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import {
   X,
   Star,
@@ -19,6 +20,7 @@ interface MentorProfileModalProps {
 }
 
 export default function MentorProfileModal({ mentor, onClose, onRequest }: MentorProfileModalProps) {
+  useBodyScrollLock(Boolean(mentor));
   if (!mentor) return null;
 
   return (

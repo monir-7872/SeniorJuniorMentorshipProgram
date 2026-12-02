@@ -23,7 +23,7 @@ import {
 
 export default function MyConnectionsPage() {
   const { currentUser } = useAuth();
-  const { requests, respondToRequest } = useMentorship();
+  const { requests, respondToRequest, isUserOnline } = useMentorship();
   const { initiateCall } = useWebRTC();
   const { setQuickActionOpen } = useLayout();
 
@@ -169,6 +169,7 @@ export default function MyConnectionsPage() {
                   const partnerDept = isMentor ? req.menteeDepartment : 'Computer Science & Engineering';
                   const partnerRole = isMentor ? 'Mentee' : 'Senior Mentor';
                   const partnerId = isMentor ? req.menteeId : req.mentorId;
+                  const partnerEmail = isMentor ? req.menteeEmail : req.mentorEmail;
 
                   return (
                     <div
@@ -183,7 +184,7 @@ export default function MyConnectionsPage() {
                               name={partnerName}
                               className="w-16 h-16 rounded-2xl ring-2 ring-slate-100 dark:ring-slate-700 shadow-xs"
                               showOnlineIndicator={true}
-                              isOnline={Boolean(currentUser?.id === partnerId || req.mentorEmail === currentUser?.email || req.menteeEmail === currentUser?.email)}
+                              isOnline={isUserOnline(partnerId, partnerEmail)}
                               indicatorClassName="w-4 h-4 bottom-0 right-0"
                             />
                             <div>

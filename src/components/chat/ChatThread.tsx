@@ -39,7 +39,7 @@ export default function ChatThread({
   onBack,
 }: ChatThreadProps) {
   const { currentUser } = useAuth();
-  const { sendMessage } = useMentorship();
+  const { sendMessage, isUserOnline } = useMentorship();
   const { initiateCall } = useWebRTC();
   const { showToast } = useToast();
 
@@ -146,7 +146,7 @@ export default function ChatThread({
                 name={partner.name}
                 className="w-11 h-11 rounded-2xl ring-2 ring-slate-200 dark:ring-slate-700 shadow-xs"
                 showOnlineIndicator={true}
-                isOnline={Boolean(partner.isOnline)}
+                isOnline={isUserOnline(partner.id, partner.email)}
                 indicatorClassName="w-3.5 h-3.5 bottom-0 right-0"
               />
             )}
@@ -155,18 +155,23 @@ export default function ChatThread({
             <h3 className="text-base font-bold text-slate-900 dark:text-white truncate">
               {conversation.isGroup ? conversation.groupName || 'Group Chat' : partner.name}
             </h3>
-            <p className={`text-xs font-semibold flex items-center gap-1.5 truncate ${
-              partner.isOnline ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
-            }`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${partner.isOnline ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-              <span>
-                {conversation.isGroup
-                  ? `${conversation.participants.length} members`
-                  : partner.isOnline
-                  ? `Active Now • ${partner.headline || partner.department}`
-                  : `Offline • ${partner.headline || partner.department}`}
-              </span>
-            </p>
+            {(() => {
+              const online = !conversation.isGroup && isUserOnline(partner.id, partner.email);
+              return (
+                <p className={`text-xs font-semibold flex items-center gap-1.5 truncate ${
+                  online ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
+                }`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${online ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                  <span>
+                    {conversation.isGroup
+                      ? `${conversation.participants.length} members`
+                      : online
+                      ? `Active Now • ${partner.headline || partner.department}`
+                      : `Offline • ${partner.headline || partner.department}`}
+                  </span>
+                </p>
+              );
+            })()}
           </div>
         </div>
 

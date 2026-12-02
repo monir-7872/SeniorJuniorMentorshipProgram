@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useWebRTC } from '@/context/WebRTCContext';
 import { useAuth } from '@/context/AuthContext';
 import { INITIAL_USERS } from '@/lib/mockData';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import {
   UserPlus,
   Target,
@@ -34,6 +35,7 @@ export default function QuickActionModal({
   const router = useRouter();
   const { initiateCall } = useWebRTC();
   const { currentUser } = useAuth();
+  useBodyScrollLock(isOpen);
 
   if (!isOpen) return null;
 
@@ -108,7 +110,7 @@ export default function QuickActionModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-      <div className="w-full max-w-lg bg-white dark:bg-[#151F32] border border-slate-200/90 dark:border-[#26334D] rounded-3xl p-6 md:p-8 shadow-2xl animate-in zoom-in-95 duration-200">
+      <div className="w-full max-w-lg bg-white dark:bg-[#151F32] border border-slate-200/90 dark:border-[#26334D] rounded-3xl p-6 md:p-8 shadow-2xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto custom-scrollbar">
         <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400">

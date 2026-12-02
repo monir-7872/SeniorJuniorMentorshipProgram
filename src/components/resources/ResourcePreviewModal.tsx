@@ -5,15 +5,13 @@ import { SharedResource } from '@/types';
 import { getResourceContent, createResourceBlob } from '@/lib/resourceFiles';
 import { downloadFile } from '@/lib/utils';
 import UserAvatar from '@/components/ui/UserAvatar';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import {
   X,
   Download,
   ExternalLink,
   Printer,
-  BookOpen,
   FileText,
-  Bookmark,
-  Share2,
 } from 'lucide-react';
 
 interface ResourcePreviewModalProps {
@@ -27,6 +25,7 @@ export default function ResourcePreviewModal({
   isOpen,
   onClose,
 }: ResourcePreviewModalProps) {
+  useBodyScrollLock(Boolean(isOpen && resource));
   if (!isOpen || !resource) return null;
 
   const content = getResourceContent(resource);

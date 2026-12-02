@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { User } from '@/types';
 import { useMentorship } from '@/context/MentorshipContext';
 import UserAvatar from '@/components/ui/UserAvatar';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { X, Send, Check } from 'lucide-react';
 
 interface RequestMentorshipModalProps {
@@ -23,6 +24,7 @@ const TOPIC_OPTIONS = [
 
 export default function RequestMentorshipModal({ mentor, onClose }: RequestMentorshipModalProps) {
   const { sendMentorshipRequest } = useMentorship();
+  useBodyScrollLock(Boolean(mentor));
 
   const [selectedTopics, setSelectedTopics] = useState<string[]>([
     'Algorithms & DSA Prep',
@@ -64,7 +66,7 @@ export default function RequestMentorshipModal({ mentor, onClose }: RequestMento
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-      <div className="w-full max-w-lg bg-white dark:bg-[#151F32] border border-slate-200/80 dark:border-[#26334D] rounded-3xl p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+      <div className="w-full max-w-lg bg-white dark:bg-[#151F32] border border-slate-200/80 dark:border-[#26334D] rounded-3xl p-6 shadow-2xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto custom-scrollbar">
         
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">

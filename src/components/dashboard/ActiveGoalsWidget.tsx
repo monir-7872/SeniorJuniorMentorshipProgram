@@ -71,17 +71,17 @@ export default function ActiveGoalsWidget() {
                   <button
                     key={ms.id}
                     onClick={() => toggleMilestone(goal.id, ms.id)}
-                    className="w-full flex items-center gap-2.5 text-left text-xs sm:text-sm p-1.5 rounded-xl hover:bg-white dark:hover:bg-slate-800 transition-colors group cursor-pointer"
+                    className="w-full flex items-start gap-2.5 text-left text-xs sm:text-sm p-1.5 rounded-xl hover:bg-white dark:hover:bg-slate-800 transition-colors group cursor-pointer"
                   >
                     {ms.completed ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                     ) : (
-                      <Circle className="w-4 h-4 text-slate-400 dark:text-slate-500 group-hover:text-indigo-500 shrink-0" />
+                      <Circle className="w-4 h-4 text-slate-400 dark:text-slate-500 group-hover:text-indigo-500 shrink-0 mt-0.5" />
                     )}
                     <span
-                      className={`text-xs sm:text-sm transition-colors leading-snug ${
+                      className={`text-xs sm:text-sm flex-1 min-w-0 whitespace-normal break-words transition-colors leading-relaxed ${
                         ms.completed
-                          ? 'line-through text-slate-400 dark:text-slate-500'
+                          ? 'text-emerald-700 dark:text-emerald-300 font-medium opacity-90'
                           : 'text-slate-700 dark:text-slate-200 font-semibold group-hover:text-slate-900 dark:group-hover:text-white'
                       }`}
                     >

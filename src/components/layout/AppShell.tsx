@@ -52,20 +52,20 @@ function AppContent({ children }: { children: React.ReactNode }) {
   // Prevent flicker before auth initializes
   if (!hasMounted || isLoadingAuth) {
     return (
-      <div className="min-h-screen bg-[#EEF2F6] dark:bg-[#0B1120] flex items-center justify-center">
+      <div className="min-h-screen bg-[#EEF2F6] dark:bg-[#0b0f19] flex items-center justify-center">
         <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-[#EEF2F6] dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 font-sans transition-colors duration-200">
+    <div className="flex min-h-screen bg-[#EEF2F6] dark:bg-[#0b0f19] text-slate-900 dark:text-slate-100 font-sans">
       
       {/* Responsive Left Sidebar & Drawer */}
       <Sidebar />
 
       {/* Main Content Workspace */}
-      <main className="flex-1 flex flex-col min-w-0 min-h-screen overflow-x-hidden">
+      <main className="flex-1 flex flex-col min-w-0 min-h-screen overflow-x-clip">
         {children}
       </main>
 

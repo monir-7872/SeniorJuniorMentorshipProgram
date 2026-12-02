@@ -12,24 +12,33 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+function applyThemeToDom(newTheme: Theme) {
+  const root = document.documentElement;
+  if (newTheme === 'dark') {
+    root.classList.add('dark');
+    root.style.backgroundColor = '#0b0f19';
+    root.style.colorScheme = 'dark';
+  } else {
+    root.classList.remove('dark');
+    root.style.backgroundColor = '#EEF2F6';
+    root.style.colorScheme = 'light';
+  }
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>('light');
+  const [theme, setThemeState] = useState<Theme>('dark');
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     try {
-      const storedTheme = window.localStorage.getItem('mentorlink_theme') as Theme | null;
-      if (storedTheme === 'dark' || storedTheme === 'light') {
-        setThemeState(storedTheme);
-        document.documentElement.classList.toggle('dark', storedTheme === 'dark');
-      } else {
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        const initial = prefersDark ? 'dark' : 'light';
-        setThemeState(initial);
-        document.documentElement.classList.toggle('dark', prefersDark);
-      }
+      const storedTheme = (window.localStorage.getItem('mentorlink_theme') ||
+        window.localStorage.getItem('theme')) as Theme | null;
+      const initial: Theme =
+        storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : 'dark';
+      setThemeState(initial);
+      applyThemeToDom(initial);
     } catch {
-      // Fallback
+      applyThemeToDom('dark');
     }
     setMounted(true);
   }, []);
@@ -38,7 +47,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setThemeState(newTheme);
     try {
       window.localStorage.setItem('mentorlink_theme', newTheme);
-      document.documentElement.classList.toggle('dark', newTheme === 'dark');
+      window.localStorage.setItem('theme', newTheme);
+      applyThemeToDom(newTheme);
     } catch {
       // Storage error
     }
@@ -50,7 +60,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <ThemeContext.Provider value={{ theme: mounted ? theme : 'light', toggleTheme, setTheme }}>
+    <ThemeContext.Provider value={{ theme: mounted ? theme : 'dark', toggleTheme, setTheme }}>
       {children}
     </ThemeContext.Provider>
   );

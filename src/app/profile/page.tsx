@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import TopHeader from '@/components/layout/TopHeader';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
@@ -11,6 +11,7 @@ import { UserRole, Department, AcademicYear } from '@/types';
 import {
   User as UserIcon,
   Mail,
+  Phone,
   Briefcase,
   BookOpen,
   Camera,
@@ -66,6 +67,7 @@ export default function ProfilePage() {
   const { setQuickActionOpen } = useLayout();
 
   const [name, setName] = useState(currentUser.name || '');
+  const [phone, setPhone] = useState(currentUser.phone || '');
   const [avatar, setAvatar] = useState(currentUser.avatar || '');
   const [role, setRole] = useState<UserRole>(currentUser.role || 'mentee');
   const [department, setDepartment] = useState<Department>(
@@ -90,6 +92,23 @@ export default function ProfilePage() {
 
   const [isSaving, setIsSaving] = useState(false);
   const [avatarMode, setAvatarMode] = useState<'upload' | 'url'>('upload');
+
+  useEffect(() => {
+    setName(currentUser.name || '');
+    setPhone(currentUser.phone || '');
+    setAvatar(currentUser.avatar || '');
+    setRole(currentUser.role || 'mentee');
+    setDepartment(currentUser.department || 'Computer Science & Engineering');
+    setYear(currentUser.year || '2nd Year (Sophomore)');
+    setHeadline(currentUser.headline || '');
+    setCompanyOrLab(currentUser.companyOrLab || '');
+    setHourlyRate(currentUser.hourlyRate || 'Free Peer Mentoring');
+    setBio(currentUser.bio || '');
+    setSkills(currentUser.skills || []);
+    setLinkedIn(currentUser.linkedIn || '');
+    setGithub(currentUser.github || '');
+    setIsAvailable(currentUser.isAvailable !== undefined ? currentUser.isAvailable : true);
+  }, [currentUser]);
 
   const handleAddSkill = (skillToAdd?: string) => {
     const val = (skillToAdd || skillInput).trim();
@@ -127,6 +146,7 @@ export default function ProfilePage() {
     try {
       await updateProfile({
         name: name.trim(),
+        phone: phone.trim(),
         avatar: avatar.trim() || currentUser.avatar,
         role,
         department,
@@ -174,7 +194,7 @@ export default function ProfilePage() {
                 name={name || currentUser.name}
                 className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl ring-4 ring-indigo-500/40 shadow-xl"
                 showOnlineIndicator={true}
-                isOnline={isAvailable}
+                isOnline={true}
                 indicatorClassName="w-5 h-5 bottom-1 right-1 border-slate-900"
               />
             </div>
@@ -195,6 +215,15 @@ export default function ProfilePage() {
                   <>
                     <span>•</span>
                     <span className="text-indigo-400 font-semibold">{companyOrLab}</span>
+                  </>
+                )}
+                {phone && (
+                  <>
+                    <span>•</span>
+                    <span className="text-emerald-400 font-semibold flex items-center gap-1">
+                      <Phone className="w-3 h-3" />
+                      <span>{phone}</span>
+                    </span>
                   </>
                 )}
               </p>
@@ -275,6 +304,23 @@ export default function ProfilePage() {
                 </div>
               </div>
 
+              {/* Mobile Number */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
+                  Mobile Number
+                </label>
+                <div className="relative">
+                  <Phone className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="e.g. +1 (555) 234-5678"
+                    className="w-full pl-11 pr-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+
               {/* Role */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
@@ -310,7 +356,7 @@ export default function ProfilePage() {
               </div>
 
               {/* Department */}
-              <div className="md:col-span-2">
+              <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
                   Academic Department
                 </label>

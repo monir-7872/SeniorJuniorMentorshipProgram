@@ -255,7 +255,7 @@ export async function addFirestoreResource(resource: SharedResource): Promise<vo
 
 export async function updateFirestoreResource(resourceId: string, updates: Partial<SharedResource>): Promise<void> {
   const cleaned = cleanFirestoreData(updates);
-  await updateDoc(doc(db, 'resources', resourceId), cleaned);
+  await setDoc(doc(db, 'resources', resourceId), cleaned, { merge: true });
 }
 
 // ==================== CONVERSATIONS & MESSAGES ====================

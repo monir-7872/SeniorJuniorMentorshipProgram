@@ -21,7 +21,7 @@ interface UserDetailsSidebarProps {
 }
 
 export default function UserDetailsSidebar({ partner, onClose }: UserDetailsSidebarProps) {
-  const { goals, resources } = useMentorship();
+  const { goals, resources, isUserOnline } = useMentorship();
 
   const sharedGoals = goals.filter((g) => g.mentorId === partner.id || g.userId === partner.id);
   const sharedResources = resources.slice(0, 3);
@@ -49,7 +49,7 @@ export default function UserDetailsSidebar({ partner, onClose }: UserDetailsSide
               name={partner.name}
               className="w-20 h-20 rounded-2xl ring-2 ring-indigo-200 dark:ring-indigo-500/50 shadow-md mx-auto"
               showOnlineIndicator={true}
-              isOnline={Boolean(partner.isOnline)}
+              isOnline={isUserOnline(partner.id, partner.email)}
               indicatorClassName="w-4 h-4 bottom-0 right-0"
             />
           </div>

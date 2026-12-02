@@ -46,7 +46,9 @@ import { useToast } from './ToastContext';
 import { playNotificationChime, playSuccessChime } from '@/lib/sound';
 
 interface MentorshipContextType {
+  allUsers: User[];
   mentors: User[];
+  isUserOnline: (id?: string, email?: string) => boolean;
   requests: MentorshipRequest[];
   sessions: MentorshipSession[];
   goals: MentorshipGoal[];
@@ -106,9 +108,10 @@ interface MentorshipContextType {
 const MentorshipContext = createContext<MentorshipContextType | undefined>(undefined);
 
 export function MentorshipProvider({ children }: { children: React.ReactNode }) {
-  const { currentUser } = useAuth();
+  const { currentUser, isLoggedIn } = useAuth();
   const { showToast } = useToast();
 
+  const [allUsers, setAllUsers] = useState<User[]>(DEMO_USERS_LIST);
   const [mentors, setMentors] = useState<User[]>(() =>
     DEMO_USERS_LIST.filter((u) => u.role === 'mentor' || u.role === 'both')
   );
@@ -125,14 +128,41 @@ export function MentorshipProvider({ children }: { children: React.ReactNode }) 
 
   // 1. Subscribe to Live Firestore Users / Mentors
   useEffect(() => {
-    const unsub = subscribeToUsers((allUsers) => {
-      const activeMentors = allUsers.filter((u) => u.role === 'mentor' || u.role === 'both');
+    const unsub = subscribeToUsers((liveUsers) => {
+      if (liveUsers.length > 0) {
+        setAllUsers(liveUsers);
+      }
+      const activeMentors = liveUsers.filter((u) => u.role === 'mentor' || u.role === 'both');
       if (activeMentors.length > 0) {
         setMentors(activeMentors);
       }
     });
     return () => unsub();
   }, []);
+
+  // Helper: only actively logged-in accounts with isOnline === true show as Online
+  const isUserOnline = useCallback(
+    (id?: string, email?: string): boolean => {
+      const emailLower = (email || '').toLowerCase();
+      const currentEmailLower = (currentUser?.email || '').toLowerCase();
+
+      if (
+        isLoggedIn &&
+        ((id && id === currentUser?.id) ||
+          (emailLower && currentEmailLower && emailLower === currentEmailLower))
+      ) {
+        return true;
+      }
+
+      const matched = allUsers.find(
+        (u) =>
+          (id && u.id === id) ||
+          (emailLower && u.email && u.email.toLowerCase() === emailLower)
+      );
+      return Boolean(matched?.isOnline === true);
+    },
+    [allUsers, currentUser?.id, currentUser?.email, isLoggedIn]
+  );
 
   // 2. Subscribe to Live Firestore Requests
   useEffect(() => {
@@ -883,11 +913,13 @@ export function MentorshipProvider({ children }: { children: React.ReactNode }) 
       fileName: string;
       fileContent?: string;
     }) => {
+      const isDataUrl = Boolean(data.fileContent?.startsWith('data:'));
       const content =
-        data.fileContent ||
-        `${data.title}\n\nDescription: ${data.description}\nUploaded by: ${currentUser.name}\nCategory: ${data.category}`;
-      const encoded = data.fileContent?.startsWith('data:')
-        ? data.fileContent
+        !isDataUrl && data.fileContent
+          ? data.fileContent
+          : `${data.title}\n\nDescription: ${data.description}\nUploaded by: ${currentUser.name}\nCategory: ${data.category}`;
+      const encoded = isDataUrl
+        ? data.fileContent!
         : `data:text/plain;charset=utf-8,${encodeURIComponent(content)}`;
 
       const newRes: SharedResource = {
@@ -897,14 +929,16 @@ export function MentorshipProvider({ children }: { children: React.ReactNode }) 
         category: data.category,
         tags: data.tags,
         fileType: data.fileType,
-        fileSize: '512 KB',
+        fileSize: isDataUrl ? 'Uploaded' : '128 KB',
         downloadUrl: encoded,
+        content,
         authorId: currentUser.id,
         authorName: currentUser.name,
         authorAvatar: currentUser.avatar,
         authorRole: currentUser.role === 'mentor' ? 'Senior Mentor' : 'Student Contributor',
-        downloadsCount: 1,
-        likesCount: 1,
+        downloadsCount: 0,
+        likesCount: 0,
+        likedBy: [],
         isBookmarked: false,
         createdAt: new Date().toISOString().split('T')[0],
       };
@@ -925,8 +959,11 @@ export function MentorshipProvider({ children }: { children: React.ReactNode }) 
       const res = resources.find((r) => r.id === resourceId);
       if (!res) return;
       const nextState = !res.isBookmarked;
+      setResources((prev) =>
+        prev.map((r) => (r.id === resourceId ? { ...r, isBookmarked: nextState } : r))
+      );
       try {
-        await updateFirestoreResource(resourceId, { isBookmarked: nextState });
+        await updateFirestoreResource(resourceId, { ...res, isBookmarked: nextState });
         showToast(nextState ? 'Bookmarked' : 'Bookmark Removed', res.title, 'info');
       } catch (e) {
         console.error('Error updating bookmark:', e);
@@ -935,17 +972,45 @@ export function MentorshipProvider({ children }: { children: React.ReactNode }) 
     [resources, showToast]
   );
 
+  // One love reaction per account (toggleable)
   const likeResource = useCallback(
     async (resourceId: string) => {
       const res = resources.find((r) => r.id === resourceId);
       if (!res) return;
+
+      const actorKey = (currentUser.email || currentUser.id).toLowerCase();
+      const existingLikedBy = Array.isArray(res.likedBy) ? res.likedBy : [];
+      const hasLiked =
+        existingLikedBy.includes(actorKey) || existingLikedBy.includes(currentUser.id);
+
+      const nextLikedBy = hasLiked
+        ? existingLikedBy.filter((id) => id !== actorKey && id !== currentUser.id)
+        : [...existingLikedBy, actorKey];
+
+      const currentCount = res.likesCount || 0;
+      const nextLikesCount = hasLiked
+        ? Math.max(0, currentCount - 1)
+        : currentCount + 1;
+
+      setResources((prev) =>
+        prev.map((r) =>
+          r.id === resourceId
+            ? { ...r, likedBy: nextLikedBy, likesCount: nextLikesCount }
+            : r
+        )
+      );
+
       try {
-        await updateFirestoreResource(resourceId, { likesCount: (res.likesCount || 0) + 1 });
+        await updateFirestoreResource(resourceId, {
+          ...res,
+          likedBy: nextLikedBy,
+          likesCount: nextLikesCount,
+        });
       } catch (e) {
-        console.error('Error liking resource:', e);
+        console.error('Error toggling resource love reaction:', e);
       }
     },
-    [resources]
+    [resources, currentUser.email, currentUser.id]
   );
 
   const markNotificationRead = useCallback(async (id: string) => {
@@ -961,7 +1026,9 @@ export function MentorshipProvider({ children }: { children: React.ReactNode }) 
   return (
     <MentorshipContext.Provider
       value={{
+        allUsers,
         mentors,
+        isUserOnline,
         requests,
         sessions,
         goals,

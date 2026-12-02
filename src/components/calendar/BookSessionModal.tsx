@@ -5,6 +5,7 @@ import { SessionType } from '@/types';
 import { useAuth } from '@/context/AuthContext';
 import { useMentorship } from '@/context/MentorshipContext';
 import { DEMO_USERS_LIST } from '@/lib/demoUsers';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { X, Calendar } from 'lucide-react';
 
 interface BookSessionModalProps {
@@ -37,6 +38,7 @@ export default function BookSessionModal({
 }: BookSessionModalProps) {
   const { currentUser } = useAuth();
   const { mentors, bookSession } = useMentorship();
+  useBodyScrollLock(isOpen);
 
   const userEmail = (currentUser.email || '').toLowerCase();
   const seniorMentors = (mentors.length > 0 ? mentors : DEMO_USERS_LIST).filter(

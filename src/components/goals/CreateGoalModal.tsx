@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { GoalCategory } from '@/types';
 import { useMentorship } from '@/context/MentorshipContext';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { X, Target, Plus, Trash2 } from 'lucide-react';
 
 interface CreateGoalModalProps {
@@ -20,6 +21,7 @@ const CATEGORIES: GoalCategory[] = [
 
 export default function CreateGoalModal({ isOpen, onClose }: CreateGoalModalProps) {
   const { createGoal } = useMentorship();
+  useBodyScrollLock(isOpen);
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<GoalCategory>('Career');

@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useWebRTC } from '@/context/WebRTCContext';
 import UserAvatar from '@/components/ui/UserAvatar';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import {
   Mic,
   MicOff,
@@ -29,6 +30,7 @@ export default function CallRoomModal() {
     toggleVideo,
     toggleScreenShare,
   } = useWebRTC();
+  useBodyScrollLock(Boolean(activeCall));
 
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
