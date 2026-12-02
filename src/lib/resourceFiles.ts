@@ -1,3 +1,4 @@
+import { jsPDF } from 'jspdf';
 import { SharedResource } from '@/types';
 
 // Pre-packaged comprehensive content for initial university resources
@@ -144,9 +145,9 @@ Author: Sarah Jenkins & MentorLink Senior Staff
 - Reverse Proxy / Load Balancer: Nginx, Envoy, Cloudflare (Round-robin, Least connections).
 - Consistent Hashing: Virtual nodes prevent hotspots during cluster scaling.
 - Caching Strategies:
-  * Cache-Aside (Lazy Loading): Read from cache; on miss, read DB and populate cache.
-  * Write-Through: Write to cache and DB simultaneously.
-  * Write-Behind: Write to cache; async batch flush to DB.
+  - Cache-Aside (Lazy Loading): Read from cache; on miss, read DB and populate cache.
+  - Write-Through: Write to cache and DB simultaneously.
+  - Write-Behind: Write to cache; async batch flush to DB.
 
 2. Database Partitioning & Sharding
 - Horizontal Partitioning by User ID Hash vs Geographic Region.
@@ -170,131 +171,60 @@ Problem 2: Dijkstra vs Bellman-Ford
 `
 };
 
-function sanitizePdfText(str: string): string {
-  // Replace non-ASCII chars cleanly and escape PDF string parentheses/backslashes
-  return str
-    .replace(/[^\x20-\x7E]/g, ' ')
-    .replace(/\\/g, '\\\\')
-    .replace(/\(/g, '\\(')
-    .replace(/\)/g, '\\)');
+function toAsciiSafe(str: string): string {
+  return str.replace(/[^\x20-\x7E\r\n]/g, ' ');
 }
 
-function wrapTextLines(text: string, maxChars = 84): string[] {
-  const result: string[] = [];
-  const rawLines = text.split(/\r?\n/);
-  for (const raw of rawLines) {
-    if (raw.length <= maxChars) {
-      result.push(raw);
-      continue;
-    }
-    let remaining = raw;
-    while (remaining.length > maxChars) {
-      let splitIdx = remaining.lastIndexOf(' ', maxChars);
-      if (splitIdx <= 10) splitIdx = maxChars;
-      result.push(remaining.slice(0, splitIdx));
-      remaining = remaining.slice(splitIdx).trimStart();
-    }
-    if (remaining.length > 0) result.push(remaining);
-  }
-  return result;
-}
+function buildJsPdfBlob(title: string, metaLine: string, bodyText: string): Blob {
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'pt',
+    format: 'letter',
+  });
 
-/**
- * Generates a valid multi-line PDF 1.4 document Blob using standard Helvetica font
- * with exact byte offsets in the xref table so any browser or PDF reader opens it cleanly.
- */
-function buildValidPdfBlob(title: string, metaLine: string, bodyText: string): Blob {
-  const lines = [
-    ...wrapTextLines(title.toUpperCase(), 74),
-    ...wrapTextLines(metaLine, 84),
-    '====================================================================================',
-    ...wrapTextLines(bodyText, 84),
-  ];
+  const marginLeft = 48;
+  const maxWidth = 516;
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const bottomLimit = pageHeight - 48;
+  let y = 54;
 
-  const linesPerPage = 46;
-  const pages: string[][] = [];
-  for (let i = 0; i < lines.length; i += linesPerPage) {
-    pages.push(lines.slice(i, i + linesPerPage));
-  }
-  if (pages.length === 0) pages.push(['MentorLink Resource']);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  const titleLines = doc.splitTextToSize(toAsciiSafe(title || 'MentorLink Resource'), maxWidth);
+  doc.text(titleLines, marginLeft, y);
+  y += titleLines.length * 18 + 4;
 
-  const objects: string[] = [];
-  // Obj 1: Catalog, Obj 2: Pages, Obj 3: Font Helvetica
-  objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor(90, 90, 110);
+  const metaLines = doc.splitTextToSize(toAsciiSafe(metaLine), maxWidth);
+  doc.text(metaLines, marginLeft, y);
+  y += metaLines.length * 13 + 8;
 
-  const pageObjIds: number[] = [];
-  let nextObjId = 4;
-  for (let p = 0; p < pages.length; p++) {
-    pageObjIds.push(nextObjId);
-    nextObjId += 2; // page obj + content stream obj
-  }
+  doc.setDrawColor(180, 180, 200);
+  doc.line(marginLeft, y, marginLeft + maxWidth, y);
+  y += 16;
 
-  objects.push(
-    `2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>\nendobj\n`
-  );
-  objects.push(
-    '3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n'
-  );
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+  doc.setTextColor(20, 20, 30);
 
-  for (let p = 0; p < pages.length; p++) {
-    const pageObjId = pageObjIds[p];
-    const contentObjId = pageObjId + 1;
-    const pageLines = pages[p];
-
-    const streamOps: string[] = ['BT', '/F1 10 Tf', '50 745 Td', '14 TL'];
-    pageLines.forEach((line, idx) => {
-      const safe = sanitizePdfText(line);
-      if (idx === 0) {
-        streamOps.push(`(${safe}) Tj`);
-      } else {
-        streamOps.push(`T* (${safe}) Tj`);
+  const rawParagraphs = toAsciiSafe(bodyText || 'No content available.').split(/\r?\n/);
+  for (const rawLine of rawParagraphs) {
+    const wrapped = rawLine.trim().length === 0 ? [' '] : doc.splitTextToSize(rawLine, maxWidth);
+    for (const line of wrapped) {
+      if (y > bottomLimit) {
+        doc.addPage();
+        y = 54;
       }
-    });
-    streamOps.push('ET');
-    const streamBody = streamOps.join('\n');
-
-    objects.push(
-      `${pageObjId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${contentObjId} 0 R >>\nendobj\n`
-    );
-    objects.push(
-      `${contentObjId} 0 obj\n<< /Length ${streamBody.length} >>\nstream\n${streamBody}\nendstream\nendobj\n`
-    );
+      if (line.trim().length > 0) {
+        doc.text(line, marginLeft, y);
+      }
+      y += 14;
+    }
   }
 
-  const encoder = new TextEncoder();
-  const chunks: Uint8Array[] = [];
-  let offset = 0;
-
-  const header = '%PDF-1.4\n';
-  const headerBytes = encoder.encode(header);
-  chunks.push(headerBytes);
-  offset += headerBytes.length;
-
-  const xrefOffsets: number[] = [0];
-  for (const objStr of objects) {
-    xrefOffsets.push(offset);
-    const bytes = encoder.encode(objStr);
-    chunks.push(bytes);
-    offset += bytes.length;
-  }
-
-  const xrefStart = offset;
-  let xrefStr = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  for (let i = 1; i <= objects.length; i++) {
-    xrefStr += `${String(xrefOffsets[i]).padStart(10, '0')} 00000 n \n`;
-  }
-  const trailer = `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`;
-  chunks.push(encoder.encode(xrefStr + trailer));
-
-  const totalLength = chunks.reduce((acc, c) => acc + c.length, 0);
-  const merged = new Uint8Array(totalLength);
-  let pos = 0;
-  for (const c of chunks) {
-    merged.set(c, pos);
-    pos += c.length;
-  }
-
-  return new Blob([merged], { type: 'application/pdf' });
+  return doc.output('blob');
 }
 
 function decodeDataUrlText(dataUrl: string): string | null {
@@ -317,29 +247,43 @@ function decodeDataUrlText(dataUrl: string): string | null {
 }
 
 export function getResourceContent(res: SharedResource): string {
-  if (res.content) return res.content;
+  if (res.content && res.content.trim().length > 0) return res.content;
   if (RESOURCE_FULL_CONTENTS[res.id]) return RESOURCE_FULL_CONTENTS[res.id];
   if (res.downloadUrl) {
     const decoded = decodeDataUrlText(res.downloadUrl);
-    if (decoded) return decoded;
+    if (decoded && decoded.trim().length > 0) return decoded;
   }
   return `# ${res.title}\n\nCategory: ${res.category}\nAuthor: ${res.authorName} (${res.authorRole})\n\n${res.description}\n\nTopics Covered:\n${res.tags.map((t) => `- ${t}`).join('\n')}\n\nProvided by MentorLink University Peer Mentorship Network`;
 }
 
-// Convert uploaded base64 Data URL to a valid Blob when present
+// Convert uploaded base64 Data URL to a valid Blob when present and non-empty
 function dataUrlToBlob(dataUrl: string): Blob | null {
   try {
-    const [header, data] = dataUrl.split(',');
-    if (!header || !data) return null;
-    const mimeMatch = header.match(/data:([^;]+)(;base64)?/);
+    const commaIdx = dataUrl.indexOf(',');
+    if (commaIdx === -1) return null;
+    const header = dataUrl.slice(0, commaIdx);
+    const data = dataUrl.slice(commaIdx + 1).trim();
+    if (!data) return null;
+
+    const mimeMatch = header.match(/data:([^;]+)(;base64)?/i);
     const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
-    if (header.includes(';base64')) {
+
+    if (/;base64/i.test(header)) {
       const bin = atob(data);
+      if (bin.length === 0) return null;
       const arr = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      // Verify PDF header if claiming application/pdf
+      if (mime.toLowerCase() === 'application/pdf') {
+        const sig = String.fromCharCode(...arr.slice(0, 5));
+        if (sig !== '%PDF-') return null;
+      }
       return new Blob([arr], { type: mime });
     }
-    return new Blob([decodeURIComponent(data)], { type: mime });
+
+    const decoded = decodeURIComponent(data);
+    if (!decoded) return null;
+    return new Blob([decoded], { type: mime });
   } catch {
     return null;
   }
@@ -347,37 +291,45 @@ function dataUrlToBlob(dataUrl: string): Blob | null {
 
 // Generate real valid client-side downloadable & viewable Blob
 export function createResourceBlob(res: SharedResource): { blob: Blob; filename: string } {
-  const ext = res.fileType.toLowerCase();
-  const safeTitle = res.title.replace(/[^a-zA-Z0-9_-]/g, '_').substring(0, 48);
-  const filename = `${safeTitle}.${ext}`;
+  const normalizedType = (res.fileType || 'TXT').toUpperCase();
+  const ext = normalizedType.toLowerCase();
+  const safeBase = (res.title || 'MentorLink_Resource')
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '')
+    .substring(0, 48) || 'MentorLink_Resource';
 
-  // If user uploaded a real binary file (PDF/ZIP/DOCX) via base64 Data URL, reconstruct its exact Blob
-  if (res.downloadUrl && res.downloadUrl.startsWith('data:') && !res.downloadUrl.startsWith('data:text/plain')) {
+  // If user uploaded a real binary file via base64 Data URL, reconstruct its exact Blob when valid
+  if (
+    res.downloadUrl &&
+    res.downloadUrl.startsWith('data:') &&
+    !res.downloadUrl.startsWith('data:text/plain')
+  ) {
     const uploadedBlob = dataUrlToBlob(res.downloadUrl);
-    if (uploadedBlob) {
-      return { blob: uploadedBlob, filename };
+    if (uploadedBlob && uploadedBlob.size > 0) {
+      return { blob: uploadedBlob, filename: `${safeBase}.${ext}` };
     }
   }
 
   const content = getResourceContent(res);
 
-  if (res.fileType === 'PDF') {
+  if (normalizedType === 'PDF') {
     const metaLine = `Author: ${res.authorName} (${res.authorRole}) | Category: ${res.category}`;
     return {
-      blob: buildValidPdfBlob(res.title, metaLine, content),
-      filename: `${safeTitle}.pdf`,
+      blob: buildJsPdfBlob(res.title, metaLine, content),
+      filename: `${safeBase}.pdf`,
     };
   }
 
-  if (res.fileType === 'MD') {
+  if (normalizedType === 'MD') {
     return {
       blob: new Blob([content], { type: 'text/markdown;charset=utf-8' }),
-      filename: `${safeTitle}.md`,
+      filename: `${safeBase}.md`,
     };
   }
 
   return {
     blob: new Blob([content], { type: 'text/plain;charset=utf-8' }),
-    filename: res.fileType === 'ZIP' ? `${safeTitle}.txt` : `${safeTitle}.${ext}`,
+    filename: normalizedType === 'ZIP' ? `${safeBase}.txt` : `${safeBase}.${ext}`,
   };
 }
